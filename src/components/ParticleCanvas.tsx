@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import stillImage from "./imagen-fija.webp";
 import { createParticleEngine } from "@/lib/rendering/particle-engine";
 import type {
   InteractionFrame,
@@ -25,6 +26,8 @@ export default function ParticleCanvas({
   onFeedback,
 }: ParticleCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
+  // Sin WebGL no hay partículas: queda una imagen fija de la pieza.
+  const [failed, setFailed] = useState(false);
   // La instancia del motor conserva un callback estable, pero llama siempre a
   // las versiones más recientes de las funciones recibidas como props.
   const callbacksRef = useRef({ onReady, onError, onFeedback });
@@ -54,7 +57,9 @@ export default function ParticleCanvas({
       })
       .catch((error: unknown) => {
         console.error("The visual engine failed to start.", error);
-        callbacksRef.current.onError("No se pudo iniciar el entorno visual.");
+        if (disposed) return;
+        setFailed(true);
+        callbacksRef.current.onError("Sin aceleración gráfica. Esta es una imagen fija de la pieza.");
       });
 
     return () => {
@@ -63,5 +68,16 @@ export default function ParticleCanvas({
     };
   }, [interactionRef, settingsRef]);
 
-  return <div aria-hidden="true" className="particle-canvas" ref={mountRef} />;
+  return (
+    <>
+      <div aria-hidden="true" className="particle-canvas" ref={mountRef} />
+      {failed && (
+        <img
+          alt="Campo de partículas violeta con una red de líneas trazada entre las estrellas"
+          className="particle-still"
+          src={stillImage.src}
+        />
+      )}
+    </>
+  );
 }
